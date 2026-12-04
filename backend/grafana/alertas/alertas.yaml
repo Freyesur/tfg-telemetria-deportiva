@@ -1,0 +1,214 @@
+apiVersion: 1
+groups:
+    - orgId: 1
+      name: tfg-10s
+      folder: TFG
+      interval: 10s
+      rules:
+        - uid: bg5oxvn8k6h34e
+          title: Sin datos tfg
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: influxdb-tfg
+              model:
+                intervalMs: 1000
+                maxDataPoints: 43200
+                query: "// Alerta técnica (OE4/RF4): número de mensajes del ESP32 en los últimos 30 s.\r\n// Siempre devuelve una fila (0 si no hay datos), así la regla salta por condición normal.\r\n// En Grafana: B = Reduce(A, Last); C = Threshold(B < 1). Evaluación cada 10 s, pending 0 s.\r\n\r\nimport \"array\"\r\n\r\nbucket = \"telemetria\"            // ADAPTAR\r\nmedida = \"mqtt_consumer\"         // ADAPTAR\r\ntopico = \"tfg/esp32/telemetria\"  // ADAPTAR\r\n\r\ndatos = from(bucket: bucket)\r\n  |> range(start: -30s)\r\n  |> filter(fn: (r) => r._measurement == medida and r.topic == topico and r._field == \"seq\")\r\n  |> group()\r\n  |> count()\r\n  |> keep(columns: [\"_value\"])\r\n\r\ncero = array.from(rows: [{_value: 0}])\r\n\r\nunion(tables: [datos, cero])\r\n  |> group()\r\n  |> sum()\r\n"
+                refId: A
+            - refId: B
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - B
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: B
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 1
+                        type: lt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: Alerting
+          execErrState: Alerting
+          isPaused: false
+          notification_settings:
+            receiver: grafana-default-email
+        - uid: fg62p2cgviyv4c
+          title: Esfuerzo elevado (Karvonen 90%)
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: influxdb-tfg
+              model:
+                intervalMs: 1000
+                maxDataPoints: 43200
+                query: "// Alerta de esfuerzo elevado (Karvonen 90 %), perfil SINTÉTICO: edad 30, FCreposo 60.\r\n// FCmax (Tanaka) = 208 - 0,7*30 = 187 ; umbral = 60 + 0,9*(187-60) = 174,3 lpm.\r\n// \"30 s consecutivos\" = mínimo de la ventana de 30 s > umbral y al menos 25 muestras.\r\n// Devuelve 1 si se cumple, 0 si no. Grafana: B = Reduce(A, Last); C = Threshold(B > 0.5).\r\n// No data -> Normal (la ausencia de datos la cubre la alerta técnica).\r\n// No filtra por topic para que también la disparen los datos sintéticos (tfg/sim/telemetria).\r\n\r\nbucket = \"telemetria\"      // ADAPTAR\r\nmedida = \"mqtt_consumer\"   // ADAPTAR\r\numbral = 174.3\r\nventana = -30s\r\nmin_muestras = 25\r\n\r\nfrom(bucket: bucket)\r\n  |> range(start: ventana)\r\n  |> filter(fn: (r) => r._measurement == medida and r._field == \"bpm\")\r\n  |> map(fn: (r) => ({r with _value: float(v: r._value)}))\r\n  |> group(columns: [\"topic\"])\r\n  |> reduce(\r\n      identity: {n: 0, minimo: 1000.0},\r\n      fn: (r, accumulator) => ({\r\n          n: accumulator.n + 1,\r\n          minimo: if r._value < accumulator.minimo then r._value else accumulator.minimo\r\n      })\r\n  )\r\n  |> map(fn: (r) => ({r with _value: if r.n >= min_muestras and r.minimo > umbral then 1 else 0}))\r\n  |> keep(columns: [\"topic\", \"_value\"])   // una sola columna numérica: Grafana la trata como número por topic\r\n"
+                refId: A
+            - refId: B
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - B
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: B
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0.5
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: OK
+          isPaused: false
+          notification_settings:
+            receiver: grafana-default-email
+        - uid: cg62pdxrrury8a
+          title: Esfuerzo máximo (FCmáx)
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: influxdb-tfg
+              model:
+                intervalMs: 1000
+                maxDataPoints: 43200
+                query: "// Alerta de esfuerzo máximo (FC > FCmáx estimada), perfil SINTÉTICO: edad 30, FCreposo 60.\r\n// FCmax (Tanaka) = 208 - 0,7*30 = 187 lpm.\r\n// \"10 s consecutivos\" = mínimo de la ventana de 10 s > 187 y al menos 8 muestras.\r\n// Devuelve 1 si se cumple, 0 si no. Grafana: B = Reduce(A, Last); C = Threshold(B > 0.5).\r\n// No data -> Normal (la ausencia de datos la cubre la alerta técnica).\r\n// No filtra por topic para que también la disparen los datos sintéticos (tfg/sim/telemetria).\r\n\r\nbucket = \"telemetria\"      // ADAPTAR\r\nmedida = \"mqtt_consumer\"   // ADAPTAR\r\numbral = 187.0\r\nventana = -10s\r\nmin_muestras = 8\r\n\r\nfrom(bucket: bucket)\r\n  |> range(start: ventana)\r\n  |> filter(fn: (r) => r._measurement == medida and r._field == \"bpm\")\r\n  |> map(fn: (r) => ({r with _value: float(v: r._value)}))\r\n  |> group(columns: [\"topic\"])\r\n  |> reduce(\r\n      identity: {n: 0, minimo: 1000.0},\r\n      fn: (r, accumulator) => ({\r\n          n: accumulator.n + 1,\r\n          minimo: if r._value < accumulator.minimo then r._value else accumulator.minimo\r\n      })\r\n  )\r\n  |> map(fn: (r) => ({r with _value: if r.n >= min_muestras and r.minimo > umbral then 1 else 0}))\r\n  |> keep(columns: [\"topic\", \"_value\"])   // una sola columna numérica: Grafana la trata como número por topic\r\n"
+                refId: A
+            - refId: B
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - B
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: B
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0.5
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: OK
+          isPaused: false
+          notification_settings:
+            receiver: grafana-default-email

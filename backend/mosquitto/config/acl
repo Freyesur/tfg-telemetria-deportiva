@@ -1,0 +1,13 @@
+# ACL de Mosquitto. Los usuarios se crean en passwd con setup.ps1 (contraseñas en .env).
+
+# Nodo ESP32: solo publica telemetría
+user esp32
+topic write tfg/+/telemetria
+
+# Telegraf: solo lee telemetría (incluida la sintética)
+user telegraf
+topic read tfg/+/telemetria
+
+# Inyector de datos sintéticos para las alertas
+user simulador
+topic write tfg/sim/telemetria

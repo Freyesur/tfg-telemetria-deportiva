@@ -1,0 +1,7 @@
+Las reglas de alerta se crean desde la interfaz de Grafana (consultas en queries/alerta_*.flux).
+Una vez validadas, se exportan (Alerting > Alert rules > More > Export, formato YAML) y se guardan en
+backend/grafana/alertas/alertas.yaml para el repositorio.
+
+Para una instalación nueva: copiar ese fichero a esta carpeta (provisioning/alerting/) antes del primer
+arranque y Grafana creará las reglas automáticamente. No copiarlo en una instalación donde las reglas ya
+existen creadas a mano, para evitar conflictos de UID.
