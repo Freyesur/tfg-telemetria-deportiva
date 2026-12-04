@@ -7,7 +7,8 @@ Se asume que Telegraf guarda `seq`, `boot`, `ts_esp`, `bpm`, etc. como campos nu
 
 | Fichero | Uso |
 |---|---|
-| `metricas_comunicaciones.flux` | Coloca aquí TU consulta actual (generados, recibidos, pérdidas, Hz, latencia media, resets_max por boot/ps) |
+| `metricas_comunicaciones.flux` | Generados, recibidos, pérdidas, frecuencia efectiva, latencia media/mín./máx. y `rst` máximo por `boot` y `ps` (tablas de comunicaciones del capítulo 4) |
+| `resumen_por_boot.flux` | Misma métrica por `boot` con los últimos 7 días fijos (para ejecutar con `docker exec ... influx query`) |
 | `huecos_secuencia.flux` | Lista cada hueco de secuencia o de tiempo (> 1,5 s): pérdidas y duración por corte |
 | `latencia_percentiles.flux` | Media, p50, p95, mín. y máx. de latencia (ms) |
 | `disponibilidad.flux` | Número de mensajes con `seq`, `bpm`, `lat`, y suma de `contact` |

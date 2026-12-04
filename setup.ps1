@@ -1,6 +1,7 @@
-# setup.ps1 - Crea el fichero passwd de Mosquitto a partir de .env y arranca el stack.
-# Uso (desde la raíz del repositorio): powershell -ExecutionPolicy Bypass -File .\setup.ps1
-# Se puede volver a ejecutar si cambian las contraseñas MQTT (regenera passwd y reinicia).
+# setup.ps1 - Crea el passwd de Mosquitto a partir de .env y arranca el stack.
+# Uso (en la carpeta tfg-servidor):  powershell -ExecutionPolicy Bypass -File .\setup.ps1
+# Se puede ejecutar de nuevo si cambias contrasenas MQTT (regenera passwd y reinicia).
+
 # Continue: en PowerShell 5.1 los mensajes de progreso de docker (stderr) no deben abortar el script.
 # Los errores reales se detectan con $LASTEXITCODE.
 $ErrorActionPreference = "Continue"
@@ -17,7 +18,7 @@ Get-Content ".env" | ForEach-Object {
         $cfg[$k.Trim()] = $v.Trim()
     }
 }
-$faltan = @($cfg.GetEnumerator() | Where-Object { $_.Value -eq "" -or $_.Value -like "CAMBIA*" } | ForEach-Object { $_.Key })
+$faltan = @($cfg.GetEnumerator() | Where-Object { $_.Value -eq "" -or $_.Value -like "CAMBIA_*" } | ForEach-Object { $_.Key })
 if ($faltan.Count -gt 0) { throw "Rellena estos valores en .env: $($faltan -join ', ')" }
 if ($cfg["INFLUX_ADMIN_PASSWORD"].Length -lt 8) { throw "INFLUX_ADMIN_PASSWORD debe tener al menos 8 caracteres" }
 

@@ -24,7 +24,7 @@ TinyGPSPlus gps;
 #define RXD2 16
 #define TXD2 17
 
-// Ahorro de energía Wi-Fi: activo para preservar autonomía (se publica en "ps")
+// Cambiar a false SOLO para la segunda tanda del test A/B de latencia
 const bool WIFI_POWER_SAVE = true;
 
 // Parámetros de sensores y temporización
@@ -64,9 +64,12 @@ bool appendFmt(char* buf, size_t size, int& pos, const char* fmt, ...) {
   return true;
 }
 
-// Si el hotspot cambia de subred (p. ej., tras reiniciar el móvil o activar modo avión),
-// la IP de secrets.h deja de ser válida. Tras 3 fallos TCP seguidos, se busca el puerto
-// MQTT en la subred actual: primero en el mismo último octeto y luego en toda la /24.
+// --- Localización del broker cuando cambia la red del hotspot ---
+// Android asigna una subred aleatoria al punto de acceso cada vez que se activa,
+// por lo que la IP del servidor de secrets.h deja de ser válida. Si la conexión
+// TCP al broker falla varias veces seguidas, se busca el puerto MQTT en la subred
+// actual: primero con el mismo último octeto que la IP configurada (Android suele
+// conservarlo) y, si no responde, en el resto de la subred (/24).
 uint8_t fallosMQTT = 0;
 
 bool puertoMQTTAbierto(const IPAddress& ip) {
@@ -209,7 +212,7 @@ void loop() {
     }
   }
 
-  // 1. Mantener conexión MQTT (reintento cada 5 s; tras 3 fallos TCP escanea la subred)
+  // 1. Mantener conexión MQTT sin bloquear
   if (!client.connected()) {
     unsigned long now = millis();
     if (now - lastReconnectAttempt >= 5000) {
