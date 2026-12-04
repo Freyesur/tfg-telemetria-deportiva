@@ -1,6 +1,19 @@
+# Credenciales: NUNCA al repositorio
 .env
-secrets.h
-mosquitto/data/
-mosquitto/log/
-influxdb/
-*.DS_Store
+!.env.example
+firmware/**/secrets.h
+backend/mosquitto/config/passwd
+
+# Datos y exportaciones (pueden contener telemetría y coordenadas)
+*.csv
+data/
+sim_fases.csv
+
+# Entorno
+.vscode/
+.idea/
+build/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

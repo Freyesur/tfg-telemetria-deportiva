@@ -1,0 +1,6 @@
+*.conf text eol=lf
+acl text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.flux text eol=lf
+*.ps1 text eol=crlf
